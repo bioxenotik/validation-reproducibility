@@ -1,0 +1,1746 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Оценка воспроизводимости</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 1400px;
+            margin: 30px auto;
+            padding: 0 20px;
+            background: #f0f2f5;
+        }
+        .container {
+            background: white;
+            border-radius: 16px;
+            padding: 35px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        }
+        h1 {
+            color: #1a1a2e;
+            margin-top: 0;
+            font-size: 28px;
+        }
+        .subtitle {
+            color: #6c757d;
+            margin-bottom: 25px;
+            font-size: 16px;
+        }
+        .two-columns {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        @media (max-width: 600px) {
+            .two-columns {
+                grid-template-columns: 1fr;
+            }
+        }
+        .chemist-box {
+            border: 2px solid #e1e4e8;
+            border-radius: 12px;
+            padding: 15px;
+            background: #fafbfc;
+        }
+        .chemist-box h3 {
+            margin-top: 0;
+            margin-bottom: 10px;
+            color: #1a1a2e;
+            font-size: 18px;
+        }
+        .chemist-box .badge {
+            display: inline-block;
+            padding: 2px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+        .badge-blue {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+        .badge-green {
+            background: #d1fae5;
+            color: #065f46;
+        }
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e1e4e8;
+            border-radius: 8px;
+            font-size: 15px;
+            font-family: 'Courier New', monospace;
+            resize: vertical;
+            min-height: 120px;
+        }
+        textarea:focus {
+            outline: none;
+            border-color: #4a6cf7;
+        }
+        button {
+            background: #4a6cf7;
+            color: white;
+            border: none;
+            padding: 14px 40px;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: background 0.2s;
+            width: 100%;
+        }
+        button:hover {
+            background: #3a5cd5;
+        }
+        button:disabled {
+            background: #adb5bd;
+            cursor: not-allowed;
+        }
+        .results {
+            margin-top: 25px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            border: 2px dashed #dee2e6;
+        }
+        .results.has-data {
+            border: 2px solid #4a6cf7;
+        }
+        .metric-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 10px;
+            margin: 10px 0;
+        }
+        .metric-card {
+            background: white;
+            padding: 12px 8px;
+            border-radius: 8px;
+            text-align: center;
+            border: 1px solid #e9ecef;
+        }
+        .metric-value {
+            font-size: 20px;
+            font-weight: 700;
+            color: #4a6cf7;
+            font-family: 'Courier New', monospace;
+        }
+        .metric-label {
+            font-size: 11px;
+            color: #6c757d;
+            margin-top: 3px;
+        }
+        .error {
+            color: #dc3545;
+            background: #f8d7da;
+            padding: 14px 18px;
+            border-radius: 8px;
+        }
+        .info {
+            color: #0c5460;
+            background: #d1ecf1;
+            padding: 14px 18px;
+            border-radius: 8px;
+        }
+        .placeholder-text {
+            color: #adb5bd;
+            text-align: center;
+            padding: 20px 0;
+        }
+        .footer {
+            margin-top: 25px;
+            font-size: 13px;
+            color: #6c757d;
+            text-align: center;
+        }
+        .highlight {
+            background: #fff3cd;
+            padding: 12px 16px;
+            border-radius: 8px;
+            border-left: 4px solid #ffc107;
+            margin-top: 12px;
+        }
+        .reproducibility-section {
+            background: #e7f3ff;
+            padding: 16px 20px;
+            border-radius: 10px;
+            border-left: 4px solid #4a6cf7;
+            margin-top: 15px;
+        }
+        .reproducibility-section h4 {
+            margin: 0 0 8px 0;
+            color: #1a1a2e;
+        }
+        .test-result {
+            padding: 4px 10px;
+            border-radius: 4px;
+            margin: 2px 0;
+            font-size: 13px;
+            display: inline-block;
+        }
+        .test-pass {
+            background: #d4edda;
+            color: #155724;
+        }
+        .test-fail {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        .test-warn {
+            background: #fff3cd;
+            color: #856404;
+        }
+        #loading-status {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #6c757d;
+        }
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #e9ecef;
+            border-top: 2px solid #4a6cf7;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            vertical-align: middle;
+            margin-right: 8px;
+        }
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+        .example-btn {
+            background: #6c757d;
+            padding: 6px 14px;
+            font-size: 12px;
+            width: auto;
+            margin-top: 8px;
+        }
+        .example-btn:hover {
+            background: #5a6268;
+        }
+        .flex-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .inline-btn {
+            width: auto;
+            padding: 8px 18px;
+            font-size: 13px;
+            margin-top: 0;
+        }
+        .stat-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+            margin: 10px 0;
+        }
+        .stat-table td {
+            padding: 6px 12px;
+            border-bottom: 1px solid #e9ecef;
+        }
+        .stat-table tr:last-child td {
+            border-bottom: none;
+        }
+        .stat-table .label {
+            color: #495057;
+            font-weight: 500;
+        }
+        .stat-table .value {
+            font-family: 'Courier New', monospace;
+            text-align: right;
+        }
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1a1a2e;
+            margin: 15px 0 8px 0;
+            padding-bottom: 4px;
+            border-bottom: 2px solid #e9ecef;
+        }
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr 1fr;
+            gap: 12px;
+            margin: 15px 0;
+        }
+        @media (max-width: 1100px) {
+            .charts-grid {
+                grid-template-columns: 1fr 1fr 1fr;
+            }
+        }
+        @media (max-width: 700px) {
+            .charts-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+        @media (max-width: 450px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        .chart-container {
+            background: white;
+            border-radius: 10px;
+            padding: 10px;
+            border: 1px solid #e9ecef;
+            text-align: center;
+        }
+        .chart-container h4 {
+            margin: 0 0 6px 0;
+            font-size: 12px;
+            color: #495057;
+        }
+        .chart-container canvas {
+            max-width: 100%;
+            height: auto;
+            background: white;
+            border-radius: 4px;
+        }
+        .chart-container .chart-note {
+            font-size: 10px;
+            color: #6c757d;
+            margin-top: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔬 Оценка воспроизводимости</h1>
+        <p class="subtitle">Введите результаты измерений для двух химиков (операторов)</p>
+
+        <div class="two-columns">
+            <div class="chemist-box">
+                <h3>🧪 Химик 1 <span class="badge badge-blue">Оператор A</span></h3>
+                <textarea id="chemist1-input" rows="6" placeholder="Введите числа по одному на строку:&#10;1.5&#10;2.3&#10;1.8"></textarea>
+            </div>
+            <div class="chemist-box">
+                <h3>🧪 Химик 2 <span class="badge badge-green">Оператор B</span></h3>
+                <textarea id="chemist2-input" rows="6" placeholder="Введите числа по одному на строку:&#10;1.6&#10;2.1&#10;1.9"></textarea>
+            </div>
+        </div>
+
+        <div class="flex-row">
+            <button id="calculate-btn" disabled>⏳ Загрузка Python...</button>
+            <button class="inline-btn example-btn" onclick="loadExample()">📋 Загрузить пример</button>
+        </div>
+
+        <div id="loading-status">
+            <span class="spinner"></span> Загрузка библиотек...
+        </div>
+
+        <div id="results" class="results">
+            <div class="placeholder-text">📋 Введите данные двух химиков и нажмите "Рассчитать"</div>
+        </div>
+
+        <div class="footer">
+            🔒 Все вычисления выполняются локально в вашем браузере. Данные не передаются на сервер.
+        </div>
+    </div>
+
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/pyodide/v0.27.0/full/pyodide.js">
+    </script>
+
+    <script type="text/javascript">
+        let pyodide = null;
+        let currentStats = null;
+        const loadingStatus = document.getElementById('loading-status');
+        const calcBtn = document.getElementById('calculate-btn');
+        const resultsDiv = document.getElementById('results');
+        const chem1Input = document.getElementById('chemist1-input');
+        const chem2Input = document.getElementById('chemist2-input');
+
+        function loadExample() {
+            chem1Input.value = '1.5\n2.3\n1.8\n2.0\n2.1\n1.9\n2.2';
+            chem2Input.value = '1.6\n2.1\n1.9\n2.2\n1.8\n2.0\n2.3';
+            handleCalculate();
+        }
+
+        function formatNum(val, digits = 6) {
+            if (val === undefined || val === null || !isFinite(val)) return '—';
+            return Number(val).toFixed(digits);
+        }
+
+        function getTestStatus(pass) {
+            if (pass === undefined || pass === null) {
+                return { text: '⚠️ Нет данных', cls: 'test-warn' };
+            }
+            if (pass) {
+                return { text: '✅ Условие выполнено', cls: 'test-pass' };
+            } else {
+                return { text: '❌ Условие НЕ выполнено', cls: 'test-fail' };
+            }
+        }
+
+        // === РИСОВАНИЕ ГРАФИКОВ НА CANVAS ===
+
+        function percentile(data, p) {
+            const sorted = [...data].sort((a, b) => a - b);
+            const n = sorted.length;
+            const index = (p / 100) * (n - 1);
+            const lower = Math.floor(index);
+            const upper = Math.ceil(index);
+            if (lower === upper) return sorted[lower];
+            return sorted[lower] + (sorted[upper] - sorted[lower]) * (index - lower);
+        }
+
+        // 1. Violin plot
+        function drawViolinPlot(canvas, data1, data2, label1, label2) {
+            const ctx = canvas.getContext('2d');
+            const W = canvas.width;
+            const H = canvas.height;
+            ctx.clearRect(0, 0, W, H);
+
+            const pad = { top: 15, bottom: 22, left: 32, right: 12 };
+            const plotW = W - pad.left - pad.right;
+            const plotH = H - pad.top - pad.bottom;
+
+            const allData = [...data1, ...data2];
+            const minVal = Math.min(...allData);
+            const maxVal = Math.max(...allData);
+            const range = maxVal - minVal || 1;
+
+            function drawViolin(data, x, color, label) {
+                if (data.length < 2) {
+                    data.forEach(v => {
+                        const y = pad.top + plotH - ((v - minVal) / range) * plotH;
+                        ctx.beginPath();
+                        ctx.arc(x, y, 3, 0, Math.PI * 2);
+                        ctx.fillStyle = color;
+                        ctx.fill();
+                    });
+                    return;
+                }
+
+                const bins = 25;
+                const binWidth = range / bins;
+                const densities = new Array(bins).fill(0);
+                const bandwidth = range / 18;
+
+                data.forEach(v => {
+                    for (let i = 0; i < bins; i++) {
+                        const binCenter = minVal + (i + 0.5) * binWidth;
+                        const diff = (v - binCenter) / bandwidth;
+                        densities[i] += Math.exp(-0.5 * diff * diff) / (bandwidth * Math.sqrt(2 * Math.PI));
+                    }
+                });
+
+                const maxDensity = Math.max(...densities) || 1;
+                const maxWidth = 30;
+
+                ctx.beginPath();
+                for (let i = 0; i < bins; i++) {
+                    const y = pad.top + plotH - ((minVal + (i + 0.5) * binWidth - minVal) / range) * plotH;
+                    const density = densities[i] / maxDensity;
+                    const w = density * maxWidth;
+                    if (i === 0) {
+                        ctx.moveTo(x - w / 2, y);
+                    } else {
+                        ctx.lineTo(x - w / 2, y);
+                    }
+                }
+                for (let i = bins - 1; i >= 0; i--) {
+                    const y = pad.top + plotH - ((minVal + (i + 0.5) * binWidth - minVal) / range) * plotH;
+                    const density = densities[i] / maxDensity;
+                    const w = density * maxWidth;
+                    ctx.lineTo(x + w / 2, y);
+                }
+                ctx.closePath();
+                ctx.fillStyle = color + '40';
+                ctx.fill();
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+
+                const median = percentile(data, 50);
+                const medianY = pad.top + plotH - ((median - minVal) / range) * plotH;
+                ctx.beginPath();
+                ctx.moveTo(x - 4, medianY);
+                ctx.lineTo(x + 4, medianY);
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                data.forEach(v => {
+                    const y = pad.top + plotH - ((v - minVal) / range) * plotH;
+                    ctx.beginPath();
+                    ctx.arc(x + (Math.random() - 0.5) * 8, y, 2, 0, Math.PI * 2);
+                    ctx.fillStyle = color;
+                    ctx.fill();
+                });
+
+                ctx.fillStyle = '#333';
+                ctx.font = '8px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(label, x, H - 3);
+            }
+
+            drawViolin(data1, pad.left + plotW * 0.25, '#1e40af', label1 || 'Хим.1');
+            drawViolin(data2, pad.left + plotW * 0.75, '#065f46', label2 || 'Хим.2');
+
+            ctx.strokeStyle = '#ccc';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(pad.left, pad.top);
+            ctx.lineTo(pad.left, pad.top + plotH);
+            ctx.lineTo(pad.left + plotW, pad.top + plotH);
+            ctx.stroke();
+
+            ctx.fillStyle = '#666';
+            ctx.font = '7px sans-serif';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+            for (let i = 0; i <= 4; i++) {
+                const val = minVal + (range * i) / 4;
+                const y = pad.top + plotH - (i / 4) * plotH;
+                ctx.fillText(val.toFixed(1), pad.left - 3, y);
+            }
+        }
+
+        // 2. Box plot
+        function drawBoxPlot(canvas, data1, data2, label1, label2) {
+            const ctx = canvas.getContext('2d');
+            const W = canvas.width;
+            const H = canvas.height;
+            ctx.clearRect(0, 0, W, H);
+
+            const pad = { top: 15, bottom: 22, left: 32, right: 12 };
+            const plotW = W - pad.left - pad.right;
+            const plotH = H - pad.top - pad.bottom;
+
+            const allData = [...data1, ...data2];
+            const minVal = Math.min(...allData);
+            const maxVal = Math.max(...allData);
+            const range = maxVal - minVal || 1;
+
+            function drawBox(data, x, color, label) {
+                if (data.length === 0) return;
+
+                const q1 = percentile(data, 25);
+                const median = percentile(data, 50);
+                const q3 = percentile(data, 75);
+                const min = Math.min(...data);
+                const max = Math.max(...data);
+
+                const yQ1 = pad.top + plotH - ((q1 - minVal) / range) * plotH;
+                const yMedian = pad.top + plotH - ((median - minVal) / range) * plotH;
+                const yQ3 = pad.top + plotH - ((q3 - minVal) / range) * plotH;
+                const yMin = pad.top + plotH - ((min - minVal) / range) * plotH;
+                const yMax = pad.top + plotH - ((max - minVal) / range) * plotH;
+
+                const boxWidth = 24;
+
+                ctx.beginPath();
+                ctx.moveTo(x, yMin);
+                ctx.lineTo(x, yQ1);
+                ctx.moveTo(x, yQ3);
+                ctx.lineTo(x, yMax);
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(x - 4, yMin);
+                ctx.lineTo(x + 4, yMin);
+                ctx.moveTo(x - 4, yMax);
+                ctx.lineTo(x + 4, yMax);
+                ctx.stroke();
+
+                ctx.fillStyle = color + '50';
+                ctx.fillRect(x - boxWidth / 2, yQ1, boxWidth, yQ3 - yQ1);
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 1.5;
+                ctx.strokeRect(x - boxWidth / 2, yQ1, boxWidth, yQ3 - yQ1);
+
+                ctx.beginPath();
+                ctx.moveTo(x - boxWidth / 2, yMedian);
+                ctx.lineTo(x + boxWidth / 2, yMedian);
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.fillStyle = '#333';
+                ctx.font = '8px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(label, x, H - 3);
+            }
+
+            drawBox(data1, pad.left + plotW * 0.25, '#1e40af', label1 || 'Хим.1');
+            drawBox(data2, pad.left + plotW * 0.75, '#065f46', label2 || 'Хим.2');
+
+            ctx.strokeStyle = '#ccc';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(pad.left, pad.top);
+            ctx.lineTo(pad.left, pad.top + plotH);
+            ctx.lineTo(pad.left + plotW, pad.top + plotH);
+            ctx.stroke();
+
+            ctx.fillStyle = '#666';
+            ctx.font = '7px sans-serif';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+            for (let i = 0; i <= 4; i++) {
+                const val = minVal + (range * i) / 4;
+                const y = pad.top + plotH - (i / 4) * plotH;
+                ctx.fillText(val.toFixed(1), pad.left - 3, y);
+            }
+        }
+
+        // 3. Средние ± SD
+        function drawMeansChart(canvas, data1, data2) {
+            const ctx = canvas.getContext('2d');
+            const W = canvas.width;
+            const H = canvas.height;
+            ctx.clearRect(0, 0, W, H);
+
+            const pad = { top: 15, bottom: 22, left: 32, right: 12 };
+            const plotW = W - pad.left - pad.right;
+            const plotH = H - pad.top - pad.bottom;
+
+            const mean1 = data1.reduce((a, b) => a + b, 0) / data1.length;
+            const mean2 = data2.reduce((a, b) => a + b, 0) / data2.length;
+            const std1 = Math.sqrt(data1.reduce((a, b) => a + (b - mean1) ** 2, 0) / (data1.length - 1));
+            const std2 = Math.sqrt(data2.reduce((a, b) => a + (b - mean2) ** 2, 0) / (data2.length - 1));
+
+            const allData = [...data1, ...data2];
+            const minVal = Math.min(mean1 - std1, mean2 - std2) - 0.5;
+            const maxVal = Math.max(mean1 + std1, mean2 + std2) + 0.5;
+            const range = maxVal - minVal || 1;
+
+            const barWidth = 28;
+
+            function drawBar(mean, std, x, color, label) {
+                const yMean = pad.top + plotH - ((mean - minVal) / range) * plotH;
+                const yTop = pad.top + plotH - ((mean + std - minVal) / range) * plotH;
+                const yBottom = pad.top + plotH - ((mean - std - minVal) / range) * plotH;
+
+                ctx.fillStyle = color + '80';
+                ctx.fillRect(x - barWidth / 2, yMean, barWidth, pad.top + plotH - yMean);
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 1.5;
+                ctx.strokeRect(x - barWidth / 2, yMean, barWidth, pad.top + plotH - yMean);
+
+                ctx.beginPath();
+                ctx.moveTo(x, yTop);
+                ctx.lineTo(x, yBottom);
+                ctx.strokeStyle = '#dc3545';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(x - 4, yTop);
+                ctx.lineTo(x + 4, yTop);
+                ctx.moveTo(x - 4, yBottom);
+                ctx.lineTo(x + 4, yBottom);
+                ctx.stroke();
+
+                ctx.fillStyle = '#333';
+                ctx.font = '8px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(label, x, H - 3);
+            }
+
+            drawBar(mean1, std1, pad.left + plotW * 0.25, '#1e40af', 'Хим.1');
+            drawBar(mean2, std2, pad.left + plotW * 0.75, '#065f46', 'Хим.2');
+
+            ctx.strokeStyle = '#ccc';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(pad.left, pad.top);
+            ctx.lineTo(pad.left, pad.top + plotH);
+            ctx.lineTo(pad.left + plotW, pad.top + plotH);
+            ctx.stroke();
+
+            ctx.fillStyle = '#666';
+            ctx.font = '7px sans-serif';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+            for (let i = 0; i <= 4; i++) {
+                const val = minVal + (range * i) / 4;
+                const y = pad.top + plotH - (i / 4) * plotH;
+                ctx.fillText(val.toFixed(1), pad.left - 3, y);
+            }
+        }
+
+        // 4. Гистограмма частот (6 бинов)
+        function drawHistogram(canvas, data1, data2) {
+            const ctx = canvas.getContext('2d');
+            const W = canvas.width;
+            const H = canvas.height;
+            ctx.clearRect(0, 0, W, H);
+
+            const pad = { top: 15, bottom: 22, left: 32, right: 12 };
+            const plotW = W - pad.left - pad.right;
+            const plotH = H - pad.top - pad.bottom;
+
+            const allData = [...data1, ...data2];
+            const minVal = Math.min(...allData);
+            const maxVal = Math.max(...allData);
+            const range = maxVal - minVal || 1;
+
+            const numBins = 6;
+            const binWidth = range / numBins;
+
+            function calcHistogram(data) {
+                const hist = new Array(numBins).fill(0);
+                data.forEach(v => {
+                    const idx = Math.min(Math.floor((v - minVal) / binWidth), numBins - 1);
+                    hist[idx]++;
+                });
+                return hist;
+            }
+
+            const hist1 = calcHistogram(data1);
+            const hist2 = calcHistogram(data2);
+            const maxCount = Math.max(1, ...hist1, ...hist2);
+            const barWidth = plotW / (numBins * 2 + 1);
+            const gap = barWidth * 0.2;
+
+            hist1.forEach((count, i) => {
+                const x = pad.left + i * (barWidth * 2 + gap) + barWidth / 2;
+                const barHeight = (count / maxCount) * plotH;
+                const y = pad.top + plotH - barHeight;
+
+                ctx.fillStyle = 'rgba(30, 64, 175, 0.7)';
+                ctx.fillRect(x, y, barWidth - gap, barHeight);
+                ctx.strokeStyle = '#1e40af';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(x, y, barWidth - gap, barHeight);
+
+                if (count > 0) {
+                    ctx.fillStyle = '#1e40af';
+                    ctx.font = '7px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'bottom';
+                    ctx.fillText(count, x + (barWidth - gap) / 2, y - 1);
+                }
+            });
+
+            hist2.forEach((count, i) => {
+                const x = pad.left + i * (barWidth * 2 + gap) + barWidth + gap;
+                const barHeight = (count / maxCount) * plotH;
+                const y = pad.top + plotH - barHeight;
+
+                ctx.fillStyle = 'rgba(6, 95, 70, 0.7)';
+                ctx.fillRect(x, y, barWidth - gap, barHeight);
+                ctx.strokeStyle = '#065f46';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(x, y, barWidth - gap, barHeight);
+
+                if (count > 0) {
+                    ctx.fillStyle = '#065f46';
+                    ctx.font = '7px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'bottom';
+                    ctx.fillText(count, x + (barWidth - gap) / 2, y - 1);
+                }
+            });
+
+            ctx.fillStyle = '#666';
+            ctx.font = '7px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            for (let i = 0; i <= numBins; i++) {
+                const val = minVal + i * binWidth;
+                const x = pad.left + i * (barWidth * 2 + gap) - barWidth / 2;
+                ctx.fillText(val.toFixed(1), x, pad.top + plotH + 2);
+            }
+
+            ctx.strokeStyle = '#ccc';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(pad.left, pad.top);
+            ctx.lineTo(pad.left, pad.top + plotH);
+            ctx.lineTo(pad.left + plotW, pad.top + plotH);
+            ctx.stroke();
+
+            ctx.fillStyle = '#666';
+            ctx.font = '7px sans-serif';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+            for (let i = 0; i <= 4; i++) {
+                const val = Math.round((maxCount * i) / 4);
+                const y = pad.top + plotH - (i / 4) * plotH;
+                ctx.fillText(val.toString(), pad.left - 3, y);
+            }
+
+            ctx.fillStyle = '#1e40af';
+            ctx.fillRect(pad.left + plotW - 70, pad.top + 2, 8, 8);
+            ctx.fillStyle = '#333';
+            ctx.font = '7px sans-serif';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('Хим.1', pad.left + plotW - 59, pad.top + 6);
+
+            ctx.fillStyle = '#065f46';
+            ctx.fillRect(pad.left + plotW - 35, pad.top + 2, 8, 8);
+            ctx.fillStyle = '#333';
+            ctx.fillText('Хим.2', pad.left + plotW - 24, pad.top + 6);
+        }
+
+        // 5. Значения по порядку (Individual Value Plot)
+        function drawIndividualChart(canvas, data1, data2) {
+            const ctx = canvas.getContext('2d');
+            const W = canvas.width;
+            const H = canvas.height;
+            ctx.clearRect(0, 0, W, H);
+
+            const pad = { top: 15, bottom: 22, left: 32, right: 12 };
+            const plotW = W - pad.left - pad.right;
+            const plotH = H - pad.top - pad.bottom;
+
+            const allData = [...data1, ...data2];
+            const minVal = Math.min(...allData) - 0.3;
+            const maxVal = Math.max(...allData) + 0.3;
+            const range = maxVal - minVal || 1;
+
+            const totalPoints = data1.length + data2.length;
+            const spacing = plotW / (totalPoints + 1);
+
+            data1.forEach((v, i) => {
+                const x = pad.left + spacing * (i + 1);
+                const y = pad.top + plotH - ((v - minVal) / range) * plotH;
+
+                ctx.fillStyle = 'rgba(30, 64, 175, 0.5)';
+                ctx.fillRect(x - 3, y, 6, pad.top + plotH - y);
+                ctx.strokeStyle = '#1e40af';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(x - 3, y, 6, pad.top + plotH - y);
+
+                ctx.beginPath();
+                ctx.arc(x, y, 3, 0, Math.PI * 2);
+                ctx.fillStyle = '#1e40af';
+                ctx.fill();
+                ctx.strokeStyle = 'white';
+                ctx.lineWidth = 0.5;
+                ctx.stroke();
+
+                if (data1.length <= 15) {
+                    ctx.fillStyle = '#666';
+                    ctx.font = '6px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'top';
+                    ctx.fillText(i + 1, x, pad.top + plotH + 2);
+                }
+            });
+
+            const offset = data1.length;
+            data2.forEach((v, i) => {
+                const x = pad.left + spacing * (offset + i + 1);
+                const y = pad.top + plotH - ((v - minVal) / range) * plotH;
+
+                ctx.fillStyle = 'rgba(6, 95, 70, 0.5)';
+                ctx.fillRect(x - 3, y, 6, pad.top + plotH - y);
+                ctx.strokeStyle = '#065f46';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(x - 3, y, 6, pad.top + plotH - y);
+
+                ctx.beginPath();
+                ctx.arc(x, y, 3, 0, Math.PI * 2);
+                ctx.fillStyle = '#065f46';
+                ctx.fill();
+                ctx.strokeStyle = 'white';
+                ctx.lineWidth = 0.5;
+                ctx.stroke();
+
+                if (data2.length <= 15) {
+                    ctx.fillStyle = '#666';
+                    ctx.font = '6px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'top';
+                    ctx.fillText(i + 1, x, pad.top + plotH + 2);
+                }
+            });
+
+            if (data1.length > 0) {
+                const mid1 = pad.left + spacing * (data1.length + 1) / 2;
+                ctx.fillStyle = '#1e40af';
+                ctx.font = '7px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'top';
+                ctx.fillText('Хим.1', mid1, pad.top + plotH + 12);
+            }
+            if (data2.length > 0) {
+                const mid2 = pad.left + spacing * (data1.length + (data2.length + 1) / 2);
+                ctx.fillStyle = '#065f46';
+                ctx.font = '7px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'top';
+                ctx.fillText('Хим.2', mid2, pad.top + plotH + 12);
+            }
+
+            ctx.strokeStyle = '#ccc';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(pad.left, pad.top);
+            ctx.lineTo(pad.left, pad.top + plotH);
+            ctx.lineTo(pad.left + plotW, pad.top + plotH);
+            ctx.stroke();
+
+            ctx.fillStyle = '#666';
+            ctx.font = '7px sans-serif';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+            for (let i = 0; i <= 4; i++) {
+                const val = minVal + (range * i) / 4;
+                const y = pad.top + plotH - (i / 4) * plotH;
+                ctx.fillText(val.toFixed(1), pad.left - 3, y);
+            }
+        }
+
+        // 6. Bland-Altman Plot
+        function drawBlandAltman(canvas, data1, data2) {
+            const ctx = canvas.getContext('2d');
+            const W = canvas.width;
+            const H = canvas.height;
+            ctx.clearRect(0, 0, W, H);
+
+            const pad = { top: 15, bottom: 22, left: 32, right: 12 };
+            const plotW = W - pad.left - pad.right;
+            const plotH = H - pad.top - pad.bottom;
+
+            const n = Math.min(data1.length, data2.length);
+            const means = [];
+            const diffs = [];
+
+            for (let i = 0; i < n; i++) {
+                means.push((data1[i] + data2[i]) / 2);
+                diffs.push(data1[i] - data2[i]);
+            }
+
+            const meanDiff = diffs.reduce((a, b) => a + b, 0) / diffs.length;
+            const stdDiff = Math.sqrt(diffs.reduce((a, b) => a + (b - meanDiff) ** 2, 0) / (diffs.length - 1));
+            const loaUpper = meanDiff + 1.96 * stdDiff;
+            const loaLower = meanDiff - 1.96 * stdDiff;
+
+            const allMeans = [...means];
+            const minMean = Math.min(...allMeans) - 0.3;
+            const maxMean = Math.max(...allMeans) + 0.3;
+            const rangeMean = maxMean - minMean || 1;
+
+            const minDiff = Math.min(loaLower, ...diffs) - 0.3;
+            const maxDiff = Math.max(loaUpper, ...diffs) + 0.3;
+            const rangeDiff = maxDiff - minDiff || 1;
+
+            // Точки
+            means.forEach((m, i) => {
+                const x = pad.left + ((m - minMean) / rangeMean) * plotW;
+                const y = pad.top + plotH - ((diffs[i] - minDiff) / rangeDiff) * plotH;
+                ctx.beginPath();
+                ctx.arc(x, y, 3, 0, Math.PI * 2);
+                ctx.fillStyle = '#6c757d';
+                ctx.fill();
+                ctx.strokeStyle = '#495057';
+                ctx.lineWidth = 0.5;
+                ctx.stroke();
+            });
+
+            // Линия среднего
+            const yMean = pad.top + plotH - ((meanDiff - minDiff) / rangeDiff) * plotH;
+            ctx.beginPath();
+            ctx.moveTo(pad.left, yMean);
+            ctx.lineTo(pad.left + plotW, yMean);
+            ctx.strokeStyle = '#dc3545';
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([]);
+            ctx.stroke();
+
+            // Линии LoA
+            const yUpper = pad.top + plotH - ((loaUpper - minDiff) / rangeDiff) * plotH;
+            const yLower = pad.top + plotH - ((loaLower - minDiff) / rangeDiff) * plotH;
+            ctx.strokeStyle = '#28a745';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.moveTo(pad.left, yUpper);
+            ctx.lineTo(pad.left + plotW, yUpper);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(pad.left, yLower);
+            ctx.lineTo(pad.left + plotW, yLower);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Подписи
+            ctx.fillStyle = '#dc3545';
+            ctx.font = '7px sans-serif';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'bottom';
+            ctx.fillText('Bias: ' + meanDiff.toFixed(3), pad.left + 4, yMean - 2);
+
+            ctx.fillStyle = '#28a745';
+            ctx.textBaseline = 'bottom';
+            ctx.fillText('LoA: ' + loaUpper.toFixed(3), pad.left + 4, yUpper - 2);
+            ctx.textBaseline = 'top';
+            ctx.fillText('LoA: ' + loaLower.toFixed(3), pad.left + 4, yLower + 2);
+
+            // Оси
+            ctx.strokeStyle = '#ccc';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(pad.left, pad.top);
+            ctx.lineTo(pad.left, pad.top + plotH);
+            ctx.lineTo(pad.left + plotW, pad.top + plotH);
+            ctx.stroke();
+
+            ctx.fillStyle = '#666';
+            ctx.font = '6px sans-serif';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+            for (let i = 0; i <= 4; i++) {
+                const val = minDiff + (rangeDiff * i) / 4;
+                const y = pad.top + plotH - (i / 4) * plotH;
+                ctx.fillText(val.toFixed(1), pad.left - 3, y);
+            }
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            for (let i = 0; i <= 4; i++) {
+                const val = minMean + (rangeMean * i) / 4;
+                const x = pad.left + (i / 4) * plotW;
+                ctx.fillText(val.toFixed(1), x, pad.top + plotH + 2);
+            }
+        }
+
+        // 7. Скользящее среднее (Moving Average)
+        function drawMovingAverage(canvas, data1, data2, windowSize = 3) {
+            const ctx = canvas.getContext('2d');
+            const W = canvas.width;
+            const H = canvas.height;
+            ctx.clearRect(0, 0, W, H);
+
+            const pad = { top: 15, bottom: 22, left: 32, right: 12 };
+            const plotW = W - pad.left - pad.right;
+            const plotH = H - pad.top - pad.bottom;
+
+            function calcMovingAvg(data, window) {
+                const result = [];
+                for (let i = 0; i < data.length; i++) {
+                    let sum = 0;
+                    let count = 0;
+                    for (let j = Math.max(0, i - window + 1); j <= i; j++) {
+                        sum += data[j];
+                        count++;
+                    }
+                    result.push(sum / count);
+                }
+                return result;
+            }
+
+            const ma1 = calcMovingAvg(data1, windowSize);
+            const ma2 = calcMovingAvg(data2, windowSize);
+
+            const allData = [...data1, ...data2, ...ma1, ...ma2];
+            const minVal = Math.min(...allData) - 0.3;
+            const maxVal = Math.max(...allData) + 0.3;
+            const range = maxVal - minVal || 1;
+
+            function drawLine(data, color, label, offset) {
+                const n = data.length;
+                if (n === 0) return;
+                const spacing = plotW / (Math.max(data1.length, data2.length) + 1);
+
+                ctx.beginPath();
+                data.forEach((v, i) => {
+                    const x = pad.left + spacing * (i + 1) + offset;
+                    const y = pad.top + plotH - ((v - minVal) / range) * plotH;
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                });
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                data.forEach((v, i) => {
+                    const x = pad.left + spacing * (i + 1) + offset;
+                    const y = pad.top + plotH - ((v - minVal) / range) * plotH;
+                    ctx.beginPath();
+                    ctx.arc(x, y, 2.5, 0, Math.PI * 2);
+                    ctx.fillStyle = color;
+                    ctx.fill();
+                });
+
+                const lastX = pad.left + spacing * data.length + offset;
+                const lastY = pad.top + plotH - ((data[data.length - 1] - minVal) / range) * plotH;
+                ctx.fillStyle = color;
+                ctx.font = '7px sans-serif';
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'bottom';
+                ctx.fillText(label, lastX + 4, lastY);
+            }
+
+            const spacing = plotW / (Math.max(data1.length, data2.length) + 1);
+            data1.forEach((v, i) => {
+                const x = pad.left + spacing * (i + 1) - 4;
+                const y = pad.top + plotH - ((v - minVal) / range) * plotH;
+                ctx.beginPath();
+                ctx.arc(x, y, 2, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(30, 64, 175, 0.3)';
+                ctx.fill();
+            });
+            data2.forEach((v, i) => {
+                const x = pad.left + spacing * (i + 1) + 4;
+                const y = pad.top + plotH - ((v - minVal) / range) * plotH;
+                ctx.beginPath();
+                ctx.arc(x, y, 2, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(6, 95, 70, 0.3)';
+                ctx.fill();
+            });
+
+            drawLine(ma1, '#1e40af', 'MA Хим.1', -4);
+            drawLine(ma2, '#065f46', 'MA Хим.2', 4);
+
+            ctx.strokeStyle = '#ccc';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(pad.left, pad.top);
+            ctx.lineTo(pad.left, pad.top + plotH);
+            ctx.lineTo(pad.left + plotW, pad.top + plotH);
+            ctx.stroke();
+
+            ctx.fillStyle = '#666';
+            ctx.font = '6px sans-serif';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+            for (let i = 0; i <= 4; i++) {
+                const val = minVal + (range * i) / 4;
+                const y = pad.top + plotH - (i / 4) * plotH;
+                ctx.fillText(val.toFixed(1), pad.left - 3, y);
+            }
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            ctx.fillText('Порядок измерения', pad.left + plotW / 2, pad.top + plotH + 14);
+        }
+
+        // 8. Диаграмма остатков (Residuals Plot)
+        function drawResidualsPlot(canvas, data1, data2) {
+            const ctx = canvas.getContext('2d');
+            const W = canvas.width;
+            const H = canvas.height;
+            ctx.clearRect(0, 0, W, H);
+
+            const pad = { top: 15, bottom: 22, left: 32, right: 12 };
+            const plotW = W - pad.left - pad.right;
+            const plotH = H - pad.top - pad.bottom;
+
+            const mean1 = data1.reduce((a, b) => a + b, 0) / data1.length;
+            const mean2 = data2.reduce((a, b) => a + b, 0) / data2.length;
+
+            const residuals1 = data1.map(v => v - mean1);
+            const residuals2 = data2.map(v => v - mean2);
+
+            const allResiduals = [...residuals1, ...residuals2];
+            const allData = [...data1, ...data2];
+
+            const minRes = Math.min(...allResiduals) - 0.3;
+            const maxRes = Math.max(...allResiduals) + 0.3;
+            const rangeRes = maxRes - minRes || 1;
+
+            const minMean = Math.min(...allData) - 0.3;
+            const maxMean = Math.max(...allData) + 0.3;
+            const rangeMean = maxMean - minMean || 1;
+
+            data1.forEach((v, i) => {
+                const x = pad.left + ((v - minMean) / rangeMean) * plotW;
+                const y = pad.top + plotH - ((residuals1[i] - minRes) / rangeRes) * plotH;
+                ctx.beginPath();
+                ctx.arc(x, y, 3, 0, Math.PI * 2);
+                ctx.fillStyle = '#1e40af';
+                ctx.fill();
+                ctx.strokeStyle = 'white';
+                ctx.lineWidth = 0.5;
+                ctx.stroke();
+            });
+
+            data2.forEach((v, i) => {
+                const x = pad.left + ((v - minMean) / rangeMean) * plotW;
+                const y = pad.top + plotH - ((residuals2[i] - minRes) / rangeRes) * plotH;
+                ctx.beginPath();
+                ctx.arc(x, y, 3, 0, Math.PI * 2);
+                ctx.fillStyle = '#065f46';
+                ctx.fill();
+                ctx.strokeStyle = 'white';
+                ctx.lineWidth = 0.5;
+                ctx.stroke();
+            });
+
+            const yZero = pad.top + plotH - ((0 - minRes) / rangeRes) * plotH;
+            ctx.beginPath();
+            ctx.moveTo(pad.left, yZero);
+            ctx.lineTo(pad.left + plotW, yZero);
+            ctx.strokeStyle = '#dc3545';
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([4, 4]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.strokeStyle = '#ccc';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(pad.left, pad.top);
+            ctx.lineTo(pad.left, pad.top + plotH);
+            ctx.lineTo(pad.left + plotW, pad.top + plotH);
+            ctx.stroke();
+
+            ctx.fillStyle = '#666';
+            ctx.font = '6px sans-serif';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+            for (let i = 0; i <= 4; i++) {
+                const val = minRes + (rangeRes * i) / 4;
+                const y = pad.top + plotH - (i / 4) * plotH;
+                ctx.fillText(val.toFixed(1), pad.left - 3, y);
+            }
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            for (let i = 0; i <= 4; i++) {
+                const val = minMean + (rangeMean * i) / 4;
+                const x = pad.left + (i / 4) * plotW;
+                ctx.fillText(val.toFixed(1), x, pad.top + plotH + 2);
+            }
+
+            ctx.fillStyle = '#1e40af';
+            ctx.fillRect(pad.left + plotW - 50, pad.top + 2, 8, 8);
+            ctx.fillStyle = '#333';
+            ctx.font = '6px sans-serif';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('Хим.1', pad.left + plotW - 39, pad.top + 6);
+
+            ctx.fillStyle = '#065f46';
+            ctx.fillRect(pad.left + plotW - 25, pad.top + 2, 8, 8);
+            ctx.fillStyle = '#333';
+            ctx.fillText('Хим.2', pad.left + plotW - 14, pad.top + 6);
+        }
+
+        // === Функция создания всех графиков ===
+        function createCharts(data1, data2) {
+            setTimeout(() => {
+                const chartIds = [
+                    'chart-violin', 'chart-boxplot', 'chart-means', 'chart-histogram',
+                    'chart-individual', 'chart-blandaltman', 'chart-movingavg', 'chart-residuals'
+                ];
+
+                const drawFunctions = [
+                    (c, d1, d2) => drawViolinPlot(c, d1, d2, 'Хим.1', 'Хим.2'),
+                    (c, d1, d2) => drawBoxPlot(c, d1, d2, 'Хим.1', 'Хим.2'),
+                    (c, d1, d2) => drawMeansChart(c, d1, d2),
+                    (c, d1, d2) => drawHistogram(c, d1, d2),
+                    (c, d1, d2) => drawIndividualChart(c, d1, d2),
+                    (c, d1, d2) => drawBlandAltman(c, d1, d2),
+                    (c, d1, d2) => drawMovingAverage(c, d1, d2, 3),
+                    (c, d1, d2) => drawResidualsPlot(c, d1, d2)
+                ];
+
+                const w = document.getElementById(chartIds[0])?.parentElement?.clientWidth || 180;
+
+                chartIds.forEach((id, idx) => {
+                    const canvas = document.getElementById(id);
+                    if (canvas && data1.length > 0 && data2.length > 0) {
+                        canvas.width = w;
+                        canvas.height = 180;
+                        drawFunctions[idx](canvas, data1, data2);
+                    }
+                });
+            }, 250);
+        }
+
+        // === ОТОБРАЖЕНИЕ РЕЗУЛЬТАТОВ ===
+        function displayResults(stats) {
+            if (!stats || stats.error) {
+                resultsDiv.innerHTML = `<div class="error">❌ ${stats?.error || 'Неизвестная ошибка'}</div>`;
+                resultsDiv.className = "results";
+                return;
+            }
+
+            const c1 = stats.chemist1;
+            const c2 = stats.chemist2;
+            const combined = stats.combined;
+
+            if (!c1 || !c2 || c1.n === 0 || c2.n === 0) {
+                resultsDiv.innerHTML = `<div class="info">ℹ️ Оба химика должны предоставить хотя бы одно измерение.</div>`;
+                resultsDiv.className = "results";
+                return;
+            }
+
+            const numbers1 = stats._numbers1 || [];
+            const numbers2 = stats._numbers2 || [];
+            currentStats = stats;
+
+            const f95 = getTestStatus(stats.f_test?.pass_95);
+            const f99 = getTestStatus(stats.f_test?.pass_99);
+            const t95 = getTestStatus(stats.t_test?.pass_95);
+            const t99 = getTestStatus(stats.t_test?.pass_99);
+
+            let html = `
+                <h3 style="margin-top:0; margin-bottom:15px;">📊 Полный статистический отчет</h3>
+
+                <!-- ГРАФИКИ (8 штук, 4×2) -->
+                <div class="section-title">📈 Визуализация данных</div>
+                <div class="charts-grid">
+                    <div class="chart-container">
+                        <h4>🎻 Violin plot</h4>
+                        <canvas id="chart-violin" height="180"></canvas>
+                        <div class="chart-note">Плотность распределения</div>
+                    </div>
+                    <div class="chart-container">
+                        <h4>📦 Box plot</h4>
+                        <canvas id="chart-boxplot" height="180"></canvas>
+                        <div class="chart-note">Q1–Q3, медиана, min–max</div>
+                    </div>
+                    <div class="chart-container">
+                        <h4>📉 Средние ± SD</h4>
+                        <canvas id="chart-means" height="180"></canvas>
+                        <div class="chart-note">Столбцы — средние, планки — SD</div>
+                    </div>
+                    <div class="chart-container">
+                        <h4>📊 Гистограмма (6 бинов)</h4>
+                        <canvas id="chart-histogram" height="180"></canvas>
+                        <div class="chart-note">Распределение частот</div>
+                    </div>
+                    <div class="chart-container">
+                        <h4>📈 Значения по порядку</h4>
+                        <canvas id="chart-individual" height="180"></canvas>
+                        <div class="chart-note">Каждый столбик — измерение</div>
+                    </div>
+                    <div class="chart-container">
+                        <h4>📐 Bland-Altman</h4>
+                        <canvas id="chart-blandaltman" height="180"></canvas>
+                        <div class="chart-note">Систематическая ошибка и LoA</div>
+                    </div>
+                    <div class="chart-container">
+                        <h4>📉 Скользящее среднее</h4>
+                        <canvas id="chart-movingavg" height="180"></canvas>
+                        <div class="chart-note">Тренд (окно=3)</div>
+                    </div>
+                    <div class="chart-container">
+                        <h4>📊 Остатки</h4>
+                        <canvas id="chart-residuals" height="180"></canvas>
+                        <div class="chart-note">Случайность ошибок</div>
+                    </div>
+                </div>
+
+                <!-- 1. Описательная статистика по каждому химику -->
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
+                    <div style="background: #f0f4ff; padding: 15px; border-radius: 10px;">
+                        <h4 style="margin:0 0 10px 0; color:#1e40af;">🧪 Химик 1</h4>
+                        <table class="stat-table">
+                            <tr><td class="label">Количество (n)</td><td class="value">${c1.n}</td></tr>
+                            <tr><td class="label">Среднее</td><td class="value">${formatNum(c1.mean)}</td></tr>
+                            <tr><td class="label">Станд. отклонение (SD)</td><td class="value">${formatNum(c1.std)}</td></tr>
+                            <tr><td class="label"><strong>Дисперсия (Var)</strong></td><td class="value"><strong>${formatNum(c1.variance, 6)}</strong></td></tr>
+                            <tr><td class="label">RSD (CV), %</td><td class="value">${formatNum(c1.cv, 2)}%</td></tr>
+                            <tr><td class="label">Медиана</td><td class="value">${formatNum(c1.median)}</td></tr>
+                            <tr><td class="label">Минимум</td><td class="value">${formatNum(c1.min)}</td></tr>
+                            <tr><td class="label">Максимум</td><td class="value">${formatNum(c1.max)}</td></tr>
+                            <tr><td class="label">Размах</td><td class="value">${formatNum(c1.range)}</td></tr>
+                        </table>
+                    </div>
+                    <div style="background: #f0fdf4; padding: 15px; border-radius: 10px;">
+                        <h4 style="margin:0 0 10px 0; color:#065f46;">🧪 Химик 2</h4>
+                        <table class="stat-table">
+                            <tr><td class="label">Количество (n)</td><td class="value">${c2.n}</td></tr>
+                            <tr><td class="label">Среднее</td><td class="value">${formatNum(c2.mean)}</td></tr>
+                            <tr><td class="label">Станд. отклонение (SD)</td><td class="value">${formatNum(c2.std)}</td></tr>
+                            <tr><td class="label"><strong>Дисперсия (Var)</strong></td><td class="value"><strong>${formatNum(c2.variance, 6)}</strong></td></tr>
+                            <tr><td class="label">RSD (CV), %</td><td class="value">${formatNum(c2.cv, 2)}%</td></tr>
+                            <tr><td class="label">Медиана</td><td class="value">${formatNum(c2.median)}</td></tr>
+                            <tr><td class="label">Минимум</td><td class="value">${formatNum(c2.min)}</td></tr>
+                            <tr><td class="label">Максимум</td><td class="value">${formatNum(c2.max)}</td></tr>
+                            <tr><td class="label">Размах</td><td class="value">${formatNum(c2.range)}</td></tr>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 2. Общая статистика по объединённым данным -->
+                <div class="section-title">📈 Общая статистика по всем данным</div>
+                <div class="metric-grid">
+                    <div class="metric-card">
+                        <div class="metric-value">${combined.n}</div>
+                        <div class="metric-label">Общее количество</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value">${formatNum(combined.mean)}</div>
+                        <div class="metric-label">Общее среднее</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value">${formatNum(combined.std)}</div>
+                        <div class="metric-label">Общее SD</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value">${formatNum(combined.variance, 6)}</div>
+                        <div class="metric-label">Общая дисперсия</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value">${formatNum(combined.cv, 2)}%</div>
+                        <div class="metric-label">Общий RSD (CV)</div>
+                    </div>
+                </div>
+                <p style="font-size:13px; color:#6c757d; margin:4px 0 12px 0;">
+                    RSD по химику 1: <strong>${formatNum(c1.cv, 2)}%</strong> &nbsp;|&nbsp; 
+                    RSD по химику 2: <strong>${formatNum(c2.cv, 2)}%</strong> &nbsp;|&nbsp; 
+                    Общий RSD: <strong>${formatNum(combined.cv, 2)}%</strong>
+                </p>
+
+                <!-- 3. Относительная погрешность -->
+                <div class="section-title">📐 Относительная погрешность</div>
+                <div class="highlight" style="margin-top:0;">
+                    <strong>Формула:</strong> С = |(среднее₁ − среднее₂) / общее_среднее| × 100%
+                    <br>
+                    <strong>Результат:</strong> 
+                    С = |(${formatNum(c1.mean)} − ${formatNum(c2.mean)}) / ${formatNum(combined.mean)}| × 100% = 
+                    <strong style="font-size:18px; color:#4a6cf7;">${formatNum(stats.relative_error, 2)}%</strong>
+                    ${stats.relative_error < 5 ? ' ✅ (менее 5% — приемлемо)' : ' ⚠️ (более 5% — требуется анализ)'}
+                </div>
+
+                <!-- 4. Критерий Фишера (F-тест) -->
+                <div class="section-title">📊 Критерий Фишера (F-тест) для дисперсий</div>
+                <div style="background: #f8f9fa; padding: 12px 16px; border-radius: 8px; margin-bottom:10px;">
+                    <table class="stat-table">
+                        <tr>
+                            <td class="label">Расчетный F (P=0.95)</td>
+                            <td class="value">${formatNum(stats.f_test?.f_calc_95, 4)}</td>
+                            <td class="label">Критический F (P=0.95)</td>
+                            <td class="value">${formatNum(stats.f_test?.f_crit_95, 4)}</td>
+                            <td><span class="test-result ${f95.cls}">${f95.text}</span></td>
+                        </tr>
+                        <tr>
+                            <td class="label">Расчетный F (P=0.99)</td>
+                            <td class="value">${formatNum(stats.f_test?.f_calc_99, 4)}</td>
+                            <td class="label">Критический F (P=0.99)</td>
+                            <td class="value">${formatNum(stats.f_test?.f_crit_99, 4)}</td>
+                            <td><span class="test-result ${f99.cls}">${f99.text}</span></td>
+                        </tr>
+                    </table>
+                    <p style="font-size:13px; color:#6c757d; margin:4px 0 0 0;">
+                        <strong>Вывод:</strong> ${stats.f_test?.conclusion || 'Нет данных для вывода'}
+                    </p>
+                </div>
+
+                <!-- 5. Критерий Стьюдента (t-тест) -->
+                <div class="section-title">📊 Критерий Стьюдента (t-тест) для средних</div>
+                <div style="background: #f8f9fa; padding: 12px 16px; border-radius: 8px; margin-bottom:10px;">
+                    <table class="stat-table">
+                        <tr>
+                            <td class="label">Расчетный t (P=0.95)</td>
+                            <td class="value">${formatNum(stats.t_test?.t_calc_95, 4)}</td>
+                            <td class="label">Критический t (P=0.95)</td>
+                            <td class="value">${formatNum(stats.t_test?.t_crit_95, 4)}</td>
+                            <td><span class="test-result ${t95.cls}">${t95.text}</span></td>
+                        </tr>
+                        <tr>
+                            <td class="label">Расчетный t (P=0.99)</td>
+                            <td class="value">${formatNum(stats.t_test?.t_calc_99, 4)}</td>
+                            <td class="label">Критический t (P=0.99)</td>
+                            <td class="value">${formatNum(stats.t_test?.t_crit_99, 4)}</td>
+                            <td><span class="test-result ${t99.cls}">${t99.text}</span></td>
+                        </tr>
+                    </table>
+                    <p style="font-size:13px; color:#6c757d; margin:4px 0 0 0;">
+                        <strong>Вывод:</strong> ${stats.t_test?.conclusion || 'Нет данных для вывода'}
+                    </p>
+                </div>
+
+                <!-- 6. Итоговое заключение по воспроизводимости -->
+                <div class="reproducibility-section">
+                    <h4>📋 Итоговое заключение о воспроизводимости</h4>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin: 8px 0;">
+                        <div><strong>Разница средних:</strong> ${formatNum(Math.abs(c1.mean - c2.mean))}</div>
+                        <div><strong>Ср. RSD:</strong> ${formatNum((c1.cv + c2.cv) / 2, 2)}%</div>
+                        <div><strong>Отн. погрешность:</strong> ${formatNum(stats.relative_error, 2)}%</div>
+                    </div>
+                    <div style="background: white; padding: 12px; border-radius: 6px; margin-top: 8px; font-size: 14px;">
+                        <strong>🔍 Оценка:</strong><br>
+                        • ${stats.f_test?.conclusion || 'F-тест: нет данных'}<br>
+                        • ${stats.t_test?.conclusion || 't-тест: нет данных'}<br>
+                        • Относительная погрешность: ${formatNum(stats.relative_error, 2)}% 
+                        ${stats.relative_error < 5 ? '✅ (менее 5% — приемлемо)' : '⚠️ (более 5% — требуется анализ)'}
+                    </div>
+                </div>
+            `;
+
+            resultsDiv.innerHTML = html;
+            resultsDiv.className = "results has-data";
+
+            if (numbers1.length > 0 && numbers2.length > 0) {
+                createCharts(numbers1, numbers2);
+            }
+        }
+
+        // === ОСНОВНАЯ ЛОГИКА ===
+        function handleCalculate() {
+            const data1 = chem1Input.value;
+            const data2 = chem2Input.value;
+
+            console.log("📝 Данные химика 1:", data1);
+            console.log("📝 Данные химика 2:", data2);
+
+            try {
+                const result = pyodide.runPython(`
+import numpy as np
+from scipy import stats
+import json
+
+def calc_stats(data_text):
+    """Расчет статистики для одного набора данных"""
+    if not data_text.strip():
+        return None
+    
+    try:
+        numbers = []
+        for line in data_text.strip().split('\\n'):
+            line = line.strip()
+            if line:
+                line = line.replace(',', '.')
+                numbers.append(float(line))
+        
+        if not numbers:
+            return None
+        
+        n = len(numbers)
+        mean = float(np.mean(numbers))
+        median = float(np.median(numbers))
+        std = float(np.std(numbers, ddof=1))
+        variance = std ** 2
+        min_val = float(np.min(numbers))
+        max_val = float(np.max(numbers))
+        range_val = max_val - min_val
+        cv = (std / mean * 100) if mean != 0 else float('inf')
+        ci_95 = 1.96 * std / np.sqrt(n)
+        
+        return {
+            "numbers": numbers,
+            "n": n,
+            "mean": mean,
+            "median": median,
+            "std": std,
+            "variance": variance,
+            "min": min_val,
+            "max": max_val,
+            "range": range_val,
+            "cv": cv,
+            "ci_95": ci_95
+        }
+    except Exception as e:
+        return None
+
+# Парсим данные
+chemist1_data = """${data1.replace(/\\/g, '\\\\').replace(/`/g, '\\`')}"""
+chemist2_data = """${data2.replace(/\\/g, '\\\\').replace(/`/g, '\\`')}"""
+
+c1_full = calc_stats(chemist1_data)
+c2_full = calc_stats(chemist2_data)
+
+result = {
+    "chemist1": None,
+    "chemist2": None,
+    "combined": None,
+    "relative_error": None,
+    "f_test": None,
+    "t_test": None,
+    "error": None,
+    "_numbers1": [],
+    "_numbers2": []
+}
+
+if c1_full is None and c2_full is None:
+    result["error"] = "Оба химика не предоставили данных"
+    result
+elif c1_full is None:
+    result["error"] = "Химик 1 не предоставил данных"
+    result
+elif c2_full is None:
+    result["error"] = "Химик 2 не предоставил данных"
+    result
+
+# Извлекаем числа
+numbers1 = c1_full.get("numbers", []) if c1_full else []
+numbers2 = c2_full.get("numbers", []) if c2_full else []
+
+# Сохраняем числа для графиков
+result["_numbers1"] = numbers1
+result["_numbers2"] = numbers2
+
+# Очищаем данные от массивов для передачи в JS
+c1_clean = {k: v for k, v in c1_full.items() if k != 'numbers'} if c1_full else None
+c2_clean = {k: v for k, v in c2_full.items() if k != 'numbers'} if c2_full else None
+
+result["chemist1"] = c1_clean
+result["chemist2"] = c2_clean
+
+# === Общая статистика по всем данным ===
+all_numbers = numbers1 + numbers2
+combined_n = len(all_numbers)
+combined_mean = np.mean(all_numbers) if combined_n > 0 else 0
+combined_std = np.std(all_numbers, ddof=1) if combined_n > 1 else 0
+combined_variance = combined_std ** 2 if combined_std is not None else None
+combined_cv = (combined_std / combined_mean * 100) if combined_mean != 0 else float('inf')
+
+result["combined"] = {
+    "n": combined_n,
+    "mean": float(combined_mean),
+    "std": float(combined_std) if combined_std is not None else None,
+    "variance": float(combined_variance) if combined_variance is not None and np.isfinite(combined_variance) else None,
+    "cv": float(combined_cv) if np.isfinite(combined_cv) else None
+}
+
+# === Относительная погрешность ===
+if combined_mean != 0 and c1_full and c2_full:
+    rel_error = abs(c1_full["mean"] - c2_full["mean"]) / combined_mean * 100
+    result["relative_error"] = float(rel_error)
+else:
+    result["relative_error"] = None
+
+# === Критерий Фишера ===
+def f_test(data1, data2, alpha):
+    n1 = len(data1)
+    n2 = len(data2)
+    var1 = np.var(data1, ddof=1) if n1 > 1 else 0
+    var2 = np.var(data2, ddof=1) if n2 > 1 else 0
+    
+    if var1 == 0 and var2 == 0:
+        return 1.0, 1.0, True
+    if var1 == 0 or var2 == 0:
+        return float('inf'), 1.0, False
+    
+    if var1 >= var2:
+        f_calc = var1 / var2
+        dfn = n1 - 1
+        dfd = n2 - 1
+    else:
+        f_calc = var2 / var1
+        dfn = n2 - 1
+        dfd = n1 - 1
+    
+    f_crit = stats.f.ppf(1 - alpha, dfn, dfd)
+    return f_calc, f_crit, f_calc < f_crit
+
+if len(numbers1) > 1 and len(numbers2) > 1:
+    f_calc_95, f_crit_95, pass_95 = f_test(numbers1, numbers2, 0.05)
+    f_calc_99, f_crit_99, pass_99 = f_test(numbers1, numbers2, 0.01)
+    
+    result["f_test"] = {
+        "f_calc_95": float(f_calc_95) if np.isfinite(f_calc_95) else None,
+        "f_crit_95": float(f_crit_95),
+        "pass_95": pass_95,
+        "f_calc_99": float(f_calc_99) if np.isfinite(f_calc_99) else None,
+        "f_crit_99": float(f_crit_99),
+        "pass_99": pass_99,
+        "conclusion": "✅ Дисперсии однородны (воспроизводимость удовлетворительная)" if pass_95 else "❌ Дисперсии неоднородны (требуется анализ причин)"
+    }
+else:
+    result["f_test"] = {
+        "f_calc_95": None,
+        "f_crit_95": None,
+        "pass_95": None,
+        "f_calc_99": None,
+        "f_crit_99": None,
+        "pass_99": None,
+        "conclusion": "⚠️ Недостаточно данных для F-теста (нужно минимум 2 измерения у каждого химика)"
+    }
+
+# === Критерий Стьюдента ===
+def t_test(data1, data2, alpha):
+    n1 = len(data1)
+    n2 = len(data2)
+    mean1 = np.mean(data1)
+    mean2 = np.mean(data2)
+    var1 = np.var(data1, ddof=1) if n1 > 1 else 0
+    var2 = np.var(data2, ddof=1) if n2 > 1 else 0
+    
+    if var1 == 0 and var2 == 0:
+        return 0.0, 0.0, True
+    
+    se = np.sqrt(var1/n1 + var2/n2)
+    if se == 0:
+        return 0.0, 0.0, True
+    
+    t_calc = abs((mean1 - mean2) / se)
+    
+    df = (var1/n1 + var2/n2)**2 / ((var1/n1)**2/(n1-1) + (var2/n2)**2/(n2-1))
+    if not np.isfinite(df) or df < 1:
+        df = min(n1, n2) - 1
+    
+    t_crit = stats.t.ppf(1 - alpha/2, df)
+    return t_calc, t_crit, t_calc < t_crit
+
+if len(numbers1) > 0 and len(numbers2) > 0:
+    t_calc_95, t_crit_95, pass_95 = t_test(numbers1, numbers2, 0.05)
+    t_calc_99, t_crit_99, pass_99 = t_test(numbers1, numbers2, 0.01)
+    
+    result["t_test"] = {
+        "t_calc_95": float(t_calc_95) if np.isfinite(t_calc_95) else None,
+        "t_crit_95": float(t_crit_95),
+        "pass_95": pass_95,
+        "t_calc_99": float(t_calc_99) if np.isfinite(t_calc_99) else None,
+        "t_crit_99": float(t_crit_99),
+        "pass_99": pass_99,
+        "conclusion": "✅ Средние значения статистически равны" if pass_95 else "❌ Средние значения статистически различны"
+    }
+else:
+    result["t_test"] = {
+        "t_calc_95": None,
+        "t_crit_95": None,
+        "pass_95": None,
+        "t_calc_99": None,
+        "t_crit_99": None,
+        "pass_99": None,
+        "conclusion": "⚠️ Недостаточно данных для t-теста"
+    }
+
+result
+                `);
+
+                console.log("✅ Результат:", result);
+                const stats = result.toJs ? result.toJs() : result;
+                displayResults(stats);
+
+            } catch (error) {
+                console.error("❌ Ошибка:", error);
+                resultsDiv.innerHTML = `<div class="error">❌ Ошибка: ${error.message}</div>`;
+                resultsDiv.className = "results";
+            }
+        }
+
+        async function initPyodide() {
+            try {
+                loadingStatus.innerHTML = '<span class="spinner"></span> Загрузка Pyodide...';
+                pyodide = await loadPyodide({
+                    indexURL: "https://cdn.jsdelivr.net/pyodide/v0.27.0/full/"
+                });
+
+                loadingStatus.innerHTML = '<span class="spinner"></span> Загрузка micropip...';
+                await pyodide.loadPackage("micropip");
+                const micropip = pyodide.pyimport("micropip");
+
+                loadingStatus.innerHTML = '<span class="spinner"></span> Установка numpy и scipy...';
+                await micropip.install("numpy");
+                await micropip.install("scipy");
+
+                calcBtn.disabled = false;
+                calcBtn.textContent = "🔢 Рассчитать воспроизводимость";
+                loadingStatus.innerHTML = "✅ Готово! Вводите данные двух химиков.";
+
+                calcBtn.addEventListener("click", handleCalculate);
+                console.log("✅ Pyodide готов");
+
+            } catch (error) {
+                loadingStatus.innerHTML = `❌ Ошибка: ${error.message}`;
+                calcBtn.disabled = true;
+            }
+        }
+
+        initPyodide();
+    </script>
+</body>
+</html>
